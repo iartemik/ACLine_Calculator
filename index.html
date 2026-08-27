@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Калькулятор кабельной линии</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a2e;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .calculator {
+            max-width: 520px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 28px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+            padding: 36px 32px 40px;
+            transition: box-shadow 0.2s;
+        }
+        .calculator:hover {
+            box-shadow: 0 28px 60px rgba(0, 0, 0, 0.8);
+        }
+        .calculator h1 {
+            font-size: 26px;
+            font-weight: 600;
+            color: #0b1e33;
+            letter-spacing: -0.3px;
+            margin-bottom: 6px;
+        }
+        .calculator .subtitle {
+            font-size: 14px;
+            color: #6b7a8f;
+            border-bottom: 1px solid #e9edf4;
+            padding-bottom: 18px;
+            margin-bottom: 24px;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-bottom: 18px;
+        }
+        .input-group label {
+            font-size: 14px;
+            font-weight: 500;
+            color: #1f3349;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .input-group label .unit {
+            font-weight: 400;
+            color: #7a8b9f;
+            font-size: 13px;
+        }
+        .input-group input {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 16px;
+            font-weight: 500;
+            color: #0b1e33;
+            background: #f8faff;
+            border: 1.5px solid #dce3ed;
+            border-radius: 14px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .input-group input:focus {
+            border-color: #3b7cff;
+            box-shadow: 0 0 0 4px rgba(59, 124, 255, 0.12);
+            background: #fff;
+        }
+        .input-group input::placeholder {
+            color: #b0c0d0;
+            font-weight: 400;
+        }
+        .btn-calc {
+            width: 100%;
+            padding: 14px 0;
+            margin-top: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+            background: #1f3349;
+            border: none;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            letter-spacing: 0.3px;
+        }
+        .btn-calc:hover {
+            background: #0b1e33;
+        }
+        .btn-calc:active {
+            transform: scale(0.97);
+        }
+        .results {
+            margin-top: 28px;
+            background: #f8faff;
+            border-radius: 18px;
+            padding: 20px 22px 22px;
+            border: 1px solid #e9edf4;
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        .results.visible {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .results .result-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding: 8px 4px;
+            border-bottom: 1px solid #e9edf4;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: background 0.15s;
+            /* Запрещаем выделение текста внутри строки */
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+        .results .result-row:hover {
+            background: #eef4fc;
+        }
+        /* Добавляем легкий эффект "нажатия" при клике */
+        .results .result-row:active {
+            background: #dce6f0;
+        }
+        .results .result-row:last-child {
+            border-bottom: none;
+        }
+        .results .result-label {
+            font-size: 15px;
+            font-weight: 500;
+            color: #1f3349;
+            /* Тоже запрещаем выделение */
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .results .result-value {
+            font-size: 18px;
+            font-weight: 600;
+            color: #0b1e33;
+            font-variant-numeric: tabular-nums;
+            /* Запрещаем выделение, чтобы не отображалось синее выделение */
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .results .result-value .unit {
+            font-weight: 400;
+            font-size: 14px;
+            color: #6b7a8f;
+            margin-left: 4px;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Уведомление о копировании */
+        .copy-toast {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            background: #1f3349;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 15px;
+            font-weight: 500;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            pointer-events: none;
+            z-index: 999;
+        }
+        .copy-toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @media (max-width: 480px) {
+            .calculator { padding: 24px 18px 30px; }
+            .calculator h1 { font-size: 22px; }
+            .input-group input { font-size: 15px; padding: 11px 14px; }
+            .results .result-value { font-size: 16px; }
+            .copy-toast { font-size: 13px; padding: 8px 16px; top: 16px; right: 16px; }
+        }
+    </style>
+</head>
+<body>
+<div class="calculator">
+    <h1>⚡ Кабельная линия</h1>
+    <div class="subtitle">Расчёт параметров по удельным характеристикам</div>
+
+    <form id="calcForm" autocomplete="off">
+        <div class="input-group">
+            <label>
+                Удельная ёмкость <span class="unit">c₀</span>
+                <span class="unit">мкФ / км</span>
+            </label>
+            <input type="number" id="c0" placeholder="например 0.3" step="any" required />
+        </div>
+        <div class="input-group">
+            <label>
+                Удельная индуктивность <span class="unit">x₀</span>
+                <span class="unit">Ом / км</span>
+            </label>
+            <input type="number" id="x0" placeholder="например 0.4" step="any" required />
+        </div>
+        <div class="input-group">
+            <label>
+                Удельное сопротивление <span class="unit">r₀</span>
+                <span class="unit">Ом / км</span>
+            </label>
+            <input type="number" id="r0" placeholder="например 0.2" step="any" required />
+        </div>
+        <div class="input-group">
+            <label>
+                Длина участка <span class="unit">L</span>
+                <span class="unit">км</span>
+            </label>
+            <input type="number" id="L" placeholder="например 1.234" step="0.001" min="0" required />
+        </div>
+        <button type="submit" class="btn-calc">Рассчитать</button>
+    </form>
+
+    <div id="resultsContainer" class="results">
+        <div class="result-row" data-value="">
+            <span class="result-label">Активное сопротивление</span>
+            <span class="result-value" id="resultR">— <span class="unit">Ом</span></span>
+        </div>
+        <div class="result-row" data-value="">
+            <span class="result-label">Индуктивное сопротивление</span>
+            <span class="result-value" id="resultX">— <span class="unit">Ом</span></span>
+        </div>
+        <div class="result-row" data-value="">
+            <span class="result-label">Ёмкостная проводимость</span>
+            <span class="result-value" id="resultC">— <span class="unit">мкСм</span></span>
+        </div>
+    </div>
+</div>
+
+<div id="copyToast" class="copy-toast">Скопировано!</div>
+
+<script>
+    (function() {
+        'use strict';
+
+        const form = document.getElementById('calcForm');
+        const inputC0 = document.getElementById('c0');
+        const inputX0 = document.getElementById('x0');
+        const inputR0 = document.getElementById('r0');
+        const inputL = document.getElementById('L');
+
+        const resultR = document.getElementById('resultR');
+        const resultX = document.getElementById('resultX');
+        const resultC = document.getElementById('resultC');
+        const resultsContainer = document.getElementById('resultsContainer');
+
+        const copyToast = document.getElementById('copyToast');
+        let toastTimer = null;
+
+        const FREQ = 50;
+        const TWO_PI = 2 * 3.1415;
+
+        function formatFixed(value, decimals) {
+            if (!isFinite(value)) return null;
+            if (isNaN(value)) return null;
+            return value.toFixed(decimals);
+        }
+
+        function calculate() {
+            let c0_micro = parseFloat(inputC0.value.replace(/,/g, '.'));
+            let x0 = parseFloat(inputX0.value.replace(/,/g, '.'));
+            let r0 = parseFloat(inputR0.value.replace(/,/g, '.'));
+            let L = parseFloat(inputL.value.replace(/,/g, '.'));
+
+            if (
+                isNaN(c0_micro) || isNaN(x0) || isNaN(r0) || isNaN(L) ||
+                !isFinite(c0_micro) || !isFinite(x0) || !isFinite(r0) || !isFinite(L)
+            ) {
+                resultsContainer.classList.remove('visible');
+                return;
+            }
+
+            const c0_farad = c0_micro * 1e-6;
+            const r = r0 * L;
+            const x = x0 * L;
+            const c_siemens = TWO_PI * FREQ * c0_farad * L;
+            const c_micro = c_siemens * 1e6;
+
+            const rStr = formatFixed(r, 4);
+            const xStr = formatFixed(x, 4);
+            const cStr = formatFixed(c_micro, 2);
+
+            const rDisplay = (rStr !== null) ? rStr : '∞';
+            const xDisplay = (xStr !== null) ? xStr : '∞';
+            const cDisplay = (cStr !== null) ? cStr : '∞';
+
+            resultR.textContent = rDisplay + ' \u2009Ом';
+            resultX.textContent = xDisplay + ' \u2009Ом';
+            resultC.textContent = cDisplay + ' \u2009мкСм';
+
+            const rowR = resultR.closest('.result-row');
+            const rowX = resultX.closest('.result-row');
+            const rowC = resultC.closest('.result-row');
+            if (rowR) rowR.dataset.value = rStr !== null ? rStr : '';
+            if (rowX) rowX.dataset.value = xStr !== null ? xStr : '';
+            if (rowC) rowC.dataset.value = cStr !== null ? cStr : '';
+
+            resultsContainer.classList.add('visible');
+        }
+
+        // --- Копирование по одному клику ---
+        function copyResult(event) {
+            const row = event.currentTarget;
+            const value = row.dataset.value;
+            if (!value || value === '' || value === '∞') return;
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(value).then(() => {
+                    showToast('Скопировано!');
+                }).catch(() => {
+                    fallbackCopy(value);
+                });
+            } else {
+                fallbackCopy(value);
+            }
+        }
+
+        function fallbackCopy(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            textarea.style.left = '-9999px';
+            textarea.style.top = '-9999px';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('Скопировано!');
+            } catch (e) {
+                // ignore
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function showToast(message) {
+            copyToast.textContent = message;
+            copyToast.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                copyToast.classList.remove('show');
+            }, 1500);
+        }
+
+        // Навешиваем клик на каждую строку результата
+        document.querySelectorAll('.result-row').forEach(row => {
+            row.addEventListener('click', copyResult);
+        });
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            calculate();
+        });
+
+        // (Опционально) авто-расчёт при изменении полей
+        // [inputC0, inputX0, inputR0, inputL].forEach(field => {
+        //     field.addEventListener('change', calculate);
+        // });
+
+    })();
+</script>
+</body>
+</html>
